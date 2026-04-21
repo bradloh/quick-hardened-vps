@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Tools
+.claude/
+.codex
+
+# Runtime artifacts
+user/
+test/images/
+test/tmp/

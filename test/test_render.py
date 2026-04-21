@@ -1,0 +1,134 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+import render
+
+SHARED_TEMPLATE = "debian-family.yaml.j2"
+UBUNTU_24 = {"version": "24.04", "codename": "noble", "template": SHARED_TEMPLATE}
+UBUNTU_26 = {"version": "26.04", "codename": "resolute", "template": SHARED_TEMPLATE}
+DEBIAN_13 = {"version": "13", "codename": "trixie", "template": SHARED_TEMPLATE}
+
+
+def _render(target: dict = UBUNTU_24, family: str = "ubuntu", **overrides) -> str:
+    config = {**render.DEFAULTS, **overrides}
+    return render.render_target(family, target, config)
+
+
+def test_load_config_missing_file():
+    config = render.load_config(Path("/nonexistent/path/user.yaml"))
+    assert config == render.DEFAULTS
+
+
+def test_load_config_reads_values(tmp_path):
+    cfg = tmp_path / "user.yaml"
+    cfg.write_text("username: alice\ntimezone: America/New_York\nlocale: en_US.UTF-8\n")
+    config = render.load_config(cfg)
+    assert config["username"] == "alice"
+    assert config["timezone"] == "America/New_York"
+
+
+def test_load_config_merges_defaults(tmp_path):
+    cfg = tmp_path / "user.yaml"
+    cfg.write_text("username: alice\n")
+    config = render.load_config(cfg)
+    assert config["username"] == "alice"
+    assert config["timezone"] == render.DEFAULTS["timezone"]
+    assert config["locale"] == render.DEFAULTS["locale"]
+
+
+def test_load_distros():
+    distros = render.load_distros()
+    assert "ubuntu" in distros
+    assert "debian" in distros
+    ids = [f"ubuntu{t['version']}" for t in distros["ubuntu"]]
+    assert "ubuntu24.04" in ids
+    assert "ubuntu26.04" in ids
+    ids = [f"debian{t['version']}" for t in distros["debian"]]
+    assert "debian13" in ids
+
+
+def test_render_substitutes_username():
+    rendered = _render(username="alice")
+    assert "name: alice" in rendered
+    assert "AllowUsers alice" in rendered
+    assert "alice ALL=(ALL) NOPASSWD: ALL" in rendered
+    assert "/etc/sudoers.d/alice" in rendered
+
+
+def test_render_substitutes_timezone():
+    rendered = _render(timezone="America/Chicago")
+    assert "timezone: America/Chicago" in rendered
+
+
+def test_render_substitutes_locale():
+    rendered = _render(locale="fr_FR.UTF-8")
+    assert "locale: fr_FR.UTF-8" in rendered
+
+
+def test_render_forwards_version_and_codename():
+    rendered24 = _render(UBUNTU_24)
+    assert "24.04" in rendered24
+    assert "noble" in rendered24
+
+    rendered26 = _render(UBUNTU_26)
+    assert "26.04" in rendered26
+    assert "resolute" in rendered26
+
+    rendered13 = _render(DEBIAN_13, family="debian")
+    assert "13" in rendered13
+    assert "trixie" in rendered13
+    assert "# Debian 13 (trixie)" in rendered13
+    assert "locale:" not in rendered13
+
+
+def test_render_no_stale_defaults_with_custom_user():
+    rendered = _render(username="testuser")
+    assert "name: testuser\n" in rendered
+    assert "name: user\n" not in rendered
+    assert "AllowUsers user\n" not in rendered
+
+
+def test_render_all_targets():
+    distros = render.load_distros()
+    for family, targets in distros.items():
+        for target in targets:
+            rendered = render.render_target(family, target, render.DEFAULTS)
+            assert rendered.startswith("#cloud-config")
+            distro_id = f"{family}{target['version']}"
+            render.validate_yaml(rendered)
+            render.validate_schema(rendered)
+
+
+def test_validate_yaml_passes():
+    rendered = _render()
+    render.validate_yaml(rendered)
+
+
+def test_validate_yaml_fails_on_bad_yaml():
+    with pytest.raises(ValueError):
+        render.validate_yaml("key: [unclosed")
+
+
+def test_validate_schema_passes():
+    rendered = _render()
+    render.validate_schema(rendered)
+
+
+def test_render_includes_hardening_components():
+    rendered = _render()
+    assert "PermitRootLogin no" in rendered
+    assert "PasswordAuthentication no" in rendered
+    assert "fail2ban" in rendered
+    assert "ufw" in rendered
+    assert "mosh" in rendered
+    assert "unattended-upgrades" in rendered
+
+
+def test_render_includes_new_packages():
+    rendered = _render()
+    assert "curl" in rendered
+    assert "vim" in rendered
+    assert "tmux" in rendered

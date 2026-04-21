@@ -1,0 +1,104 @@
+#cloud-config
+# Ubuntu 26.04 (resolute)
+---
+users:
+  - name: user
+    shell: /bin/bash
+    lock_passwd: true
+    groups: [adm]
+    # SSH access: paste your public key(s) into ssh_authorized_keys, or use
+    # ssh_import_id to pull them automatically from GitHub at boot.
+    # Most VPS providers also let you inject keys via their UI — if so, you
+    # can leave both sections below commented out.
+    #
+    # To generate an SSH key pair, see:
+    #   https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent
+    #
+    # ssh_authorized_keys:
+    #   - ssh-ed25519 AAAA... you@host
+    #
+    # ssh_import_id fetches your public keys from github.com/<username>.keys
+    # at first boot — convenient if your keys are already on GitHub:
+    #
+    # ssh_import_id:
+    #   - gh:yourgithubusername
+disable_root: true
+ssh_pwauth: false
+
+locale: en_US.UTF-8
+
+timezone: UTC
+swap:
+  size: auto
+  maxsize: 4G
+package_update: true
+package_upgrade: true
+# Reboot during first boot if a freshly installed package (e.g. a kernel update) requires it.
+package_reboot_if_required: true
+packages:
+  # Core hardening and update features configured elsewhere in this template.
+  - fail2ban
+  - mosh
+  - ufw
+  - unattended-upgrades
+  # Operator convenience tools for initial provisioning and day-to-day shell use.
+  - curl
+  - tmux
+  - vim
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-hardened.conf
+    content: |-
+      PermitRootLogin no
+      PasswordAuthentication no
+      PermitEmptyPasswords no
+      PubkeyAuthentication yes
+      AllowUsers user
+      MaxAuthTries 3
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+    permissions: '0644'
+  - path: /etc/sudoers.d/user
+    content: |-
+      user ALL=(ALL) NOPASSWD: ALL
+    permissions: '0440'
+  - path: /etc/fail2ban/fail2ban.d/logging.conf
+    content: |
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    permissions: '0644'
+  - path: /etc/fail2ban/jail.d/sshd.conf
+    content: |
+      [sshd]
+      enabled = true
+      bantime = 1h
+      findtime = 10m
+      maxretry = 3
+    permissions: '0644'
+  # Uncomment to enable automatic reboots for kernel updates at 3am.
+  # Delete this block if you prefer to reboot manually.
+  #
+  # - path: /etc/apt/apt.conf.d/51auto-reboot
+  #   content: |
+  #     Unattended-Upgrade::Automatic-Reboot "true";
+  #     Unattended-Upgrade::Automatic-Reboot-Time "03:00";
+  #     Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+  #   permissions: '0644'
+runcmd:
+  - ufw --force reset
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw limit ssh
+  # Mosh — mobile shell, UDP-based, authenticated via SSH.
+  - ufw allow mosh
+  # Block outbound SMTP — prevents abuse if the host is compromised. Most VPS
+  # providers also enforce this at the network layer, but it's cheap insurance.
+  - ufw deny out 25
+  - ufw logging on
+  - ufw --force enable
+  - systemctl restart fail2ban
+  # To add Tailscale: open its port first, then paste the one-line command
+  # from https://login.tailscale.com/admin/machines/new-linux
+  #
+  #   - ufw allow 41641/udp
+  #   - ufw reload
+  #   - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...
