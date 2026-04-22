@@ -7,14 +7,15 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import render
 
 SHARED_TEMPLATE = "debian-family.yaml.j2"
-UBUNTU_24 = {"version": "24.04", "codename": "noble", "template": SHARED_TEMPLATE}
-UBUNTU_26 = {"version": "26.04", "codename": "resolute", "template": SHARED_TEMPLATE}
-DEBIAN_13 = {"version": "13", "codename": "trixie", "template": SHARED_TEMPLATE}
+UBUNTU_24 = {"version": "24.04", "lineage": "debian", "codename": "noble", "template": SHARED_TEMPLATE}
+UBUNTU_26 = {"version": "26.04", "lineage": "debian", "codename": "resolute", "template": SHARED_TEMPLATE}
+DEBIAN_13 = {"version": "13", "lineage": "debian", "codename": "trixie", "template": SHARED_TEMPLATE}
+LEAP_16 = {"version": "16.0", "lineage": "rpm", "codename": "leap", "template": SHARED_TEMPLATE}
 
 
-def _render(target: dict = UBUNTU_24, family: str = "ubuntu", **overrides) -> str:
+def _render(target: dict = UBUNTU_24, distro: str = "ubuntu", **overrides) -> str:
     config = {**render.DEFAULTS, **overrides}
-    return render.render_target(family, target, config)
+    return render.render_target(distro, target, config)
 
 
 def test_load_config_missing_file():
@@ -43,11 +44,14 @@ def test_load_distros():
     distros = render.load_distros()
     assert "ubuntu" in distros
     assert "debian" in distros
+    assert "leap" in distros
     ids = [f"ubuntu{t['version']}" for t in distros["ubuntu"]]
     assert "ubuntu24.04" in ids
     assert "ubuntu26.04" in ids
     ids = [f"debian{t['version']}" for t in distros["debian"]]
     assert "debian13" in ids
+    ids = [f"leap{t['version']}" for t in distros["leap"]]
+    assert "leap16.0" in ids
 
 
 def test_render_substitutes_username():
@@ -77,11 +81,16 @@ def test_render_forwards_version_and_codename():
     assert "26.04" in rendered26
     assert "resolute" in rendered26
 
-    rendered13 = _render(DEBIAN_13, family="debian")
+    rendered13 = _render(DEBIAN_13, distro="debian")
     assert "13" in rendered13
     assert "trixie" in rendered13
     assert "# Debian 13 (trixie)" in rendered13
     assert "locale:" not in rendered13
+
+    rendered16 = _render(LEAP_16, distro="leap")
+    assert "16.0" in rendered16
+    assert "leap" in rendered16
+    assert "# openSUSE Leap 16.0 (leap)" in rendered16
 
 
 def test_render_no_stale_defaults_with_custom_user():
@@ -93,11 +102,11 @@ def test_render_no_stale_defaults_with_custom_user():
 
 def test_render_all_targets():
     distros = render.load_distros()
-    for family, targets in distros.items():
+    for distro, targets in distros.items():
         for target in targets:
-            rendered = render.render_target(family, target, render.DEFAULTS)
+            rendered = render.render_target(distro, target, render.DEFAULTS)
             assert rendered.startswith("#cloud-config")
-            distro_id = f"{family}{target['version']}"
+            distro_id = f"{distro}{target['version']}"
             render.validate_yaml(rendered)
             render.validate_schema(rendered)
 
@@ -132,3 +141,22 @@ def test_render_includes_new_packages():
     assert "curl" in rendered
     assert "vim" in rendered
     assert "tmux" in rendered
+
+
+def test_render_leap_uses_firewalld_and_dnf_automatic():
+    rendered = _render(LEAP_16, distro="leap")
+    assert "firewalld" in rendered
+    assert "dnf-automatic" in rendered
+    assert "groups: [systemd-journal]" in rendered
+    assert "/etc/dnf/automatic.conf" in rendered
+    assert "systemctl enable --now dnf-automatic.timer" in rendered
+    assert "firewall-cmd --permanent --add-port=60000-61000/udp" in rendered
+    assert "firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT" in rendered
+    assert "ufw" not in rendered
+    assert "unattended-upgrades" not in rendered
+
+
+def test_render_leap_uses_journal_group_instead_of_adm():
+    rendered = _render(LEAP_16, distro="leap")
+    assert "groups: [adm]" not in rendered
+    assert "groups: [systemd-journal]" in rendered

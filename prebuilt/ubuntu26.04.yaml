@@ -24,9 +24,7 @@ users:
     #   - gh:yourgithubusername
 disable_root: true
 ssh_pwauth: false
-
 locale: en_US.UTF-8
-
 timezone: UTC
 swap:
   size: auto
@@ -99,6 +97,6 @@ runcmd:
   # To add Tailscale: open its port first, then paste the one-line command
   # from https://login.tailscale.com/admin/machines/new-linux
   #
-  #   - ufw allow 41641/udp
-  #   - ufw reload
-  #   - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...
+  # - ufw allow 41641/udp
+  # - ufw reload
+  # - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...

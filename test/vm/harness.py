@@ -18,15 +18,35 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent.parent  # test/vm/ → test/ → repo root
 IMAGES_DIR = REPO_ROOT / "test" / "images"
+DISTROS_PATH = REPO_ROOT / "distros.yaml"
 
 
 def _base_image_for(yaml_path: Path) -> Path:
     return IMAGES_DIR / f"{yaml_path.stem}-cloudimg.qcow2"
 
 
-def _family_from_yaml_path(yaml_path: Path) -> str | None:
+def _distro_from_yaml_path(yaml_path: Path) -> str | None:
     match = re.match(r"^[a-z]+", yaml_path.stem)
     return match.group(0) if match else None
+
+
+def _target_metadata_from_yaml_path(
+    yaml_path: Path,
+    distros_path: Path = DISTROS_PATH,
+) -> tuple[str | None, dict | None]:
+    distro_guess = _distro_from_yaml_path(yaml_path)
+    if not distros_path.exists():
+        return distro_guess, None
+
+    import yaml  # noqa: PLC0415
+
+    distros = yaml.safe_load(distros_path.read_text()) or {}
+    distro_id = yaml_path.stem
+    for distro, targets in distros.items():
+        for target in targets:
+            if f"{distro}{target['version']}" == distro_id:
+                return distro, target
+    return distro_guess, None
 
 
 def _primary_username(doc: dict) -> str:
@@ -42,6 +62,30 @@ def _locale_from_doc(doc: dict) -> str | None:
 
 def _timezone_from_doc(doc: dict) -> str:
     return doc.get("timezone", "UTC")
+
+
+def _log_reader_group_for_lineage(lineage: str | None) -> str | None:
+    groups = {
+        "debian": "adm",
+        "rpm": "systemd-journal",
+    }
+    return groups.get(lineage)
+
+
+def _firewall_backend_for_lineage(lineage: str | None) -> str | None:
+    backends = {
+        "debian": "ufw",
+        "rpm": "firewalld",
+    }
+    return backends.get(lineage)
+
+
+def _auto_update_backend_for_lineage(lineage: str | None) -> str | None:
+    backends = {
+        "debian": "unattended-upgrades",
+        "rpm": "dnf-automatic",
+    }
+    return backends.get(lineage)
 
 
 
@@ -63,7 +107,8 @@ class VMHarness:
         self._status_cb = status_cb
         self.allow_emulation = allow_emulation
         self.base_image = Path(base_image) if base_image is not None else _base_image_for(self.yaml_path)
-        self._family = _family_from_yaml_path(self.yaml_path)
+        self._distro, self._target = _target_metadata_from_yaml_path(self.yaml_path)
+        self._lineage = self._target.get("lineage") if self._target else None
 
         self._username: str | None = None
         self._locale: str | None = None
@@ -85,8 +130,12 @@ class VMHarness:
         return self._username
 
     @property
-    def family(self) -> str | None:
-        return self._family
+    def distro(self) -> str | None:
+        return self._distro
+
+    @property
+    def lineage(self) -> str | None:
+        return self._lineage
 
     @property
     def locale(self) -> str | None:
@@ -96,6 +145,18 @@ class VMHarness:
     def timezone(self) -> str:
         assert self._timezone is not None, "setup() not called"
         return self._timezone
+
+    @property
+    def log_reader_group(self) -> str | None:
+        return _log_reader_group_for_lineage(self.lineage)
+
+    @property
+    def firewall_backend(self) -> str | None:
+        return _firewall_backend_for_lineage(self.lineage)
+
+    @property
+    def auto_update_backend(self) -> str | None:
+        return _auto_update_backend_for_lineage(self.lineage)
 
     @property
     def qemu_log(self) -> Path | None:
@@ -248,10 +309,13 @@ class VMHarness:
         self._qemu_log = qemu_log
 
         kvm = Path("/dev/kvm")
+        cpu_args = ["-cpu", "max"]
         if kvm.exists():
             try:
                 kvm.open("rb").close()
                 accel_args = ["-accel", "kvm"]
+                # Leap 16 requires x86_64-v2; expose the host CPU features when KVM is available.
+                cpu_args = ["-cpu", "host"]
             except OSError as exc:
                 if self.allow_emulation:
                     accel_args = []
@@ -273,6 +337,7 @@ class VMHarness:
             "-m", "2048",
             "-smp", "2",
             *accel_args,
+            *cpu_args,
             "-drive", f"file={self._root_img},if=virtio",
             "-drive", f"file={self._seed_img},media=cdrom",
             "-netdev", f"user,id=net0,hostfwd=tcp::{self.ssh_port}-:22",

@@ -24,14 +24,12 @@ users:
     #   - gh:yourgithubusername
 disable_root: true
 ssh_pwauth: false
-
 # Debian cloud-init locale handling is broken: the locale module assumes
 # locale-gen will enable the requested locale, but Debian requires it to
 # already exist in /etc/locale.gen. Keep locale out of cloud-config there.
 # https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=955733
 # https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1107636
 # https://github.com/canonical/cloud-init/issues/4195
-
 timezone: UTC
 swap:
   size: auto
@@ -104,6 +102,6 @@ runcmd:
   # To add Tailscale: open its port first, then paste the one-line command
   # from https://login.tailscale.com/admin/machines/new-linux
   #
-  #   - ufw allow 41641/udp
-  #   - ufw reload
-  #   - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...
+  # - ufw allow 41641/udp
+  # - ufw reload
+  # - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...

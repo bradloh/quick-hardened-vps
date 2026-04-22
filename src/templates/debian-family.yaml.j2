@@ -1,11 +1,15 @@
 #cloud-config
-# {{ family|capitalize }} {{ version }} ({{ codename }})
+# {% if distro == "leap" %}openSUSE Leap{% else %}{{ distro|capitalize }}{% endif %} {{ version }} ({{ codename }})
 ---
 users:
   - name: {{ username }}
     shell: /bin/bash
     lock_passwd: true
+{% if lineage == "debian" %}
     groups: [adm]
+{% else %}
+    groups: [systemd-journal]
+{% endif %}
     # SSH access: paste your public key(s) into ssh_authorized_keys, or use
     # ssh_import_id to pull them automatically from GitHub at boot.
     # Most VPS providers also let you inject keys via their UI — if so, you
@@ -24,7 +28,7 @@ users:
     #   - gh:yourgithubusername
 disable_root: true
 ssh_pwauth: false
-{% if family != "debian" %}
+{% if distro != "debian" %}
 locale: {{ locale }}
 {% else %}
 # Debian cloud-init locale handling is broken: the locale module assumes
@@ -46,8 +50,13 @@ packages:
   # Core hardening and update features configured elsewhere in this template.
   - fail2ban
   - mosh
+{% if lineage == "rpm" %}
+  - firewalld
+  - dnf-automatic
+{% else %}
   - ufw
   - unattended-upgrades
+{% endif %}
   # Operator convenience tools for initial provisioning and day-to-day shell use.
   - curl
   - tmux
@@ -81,6 +90,26 @@ write_files:
       findtime = 10m
       maxretry = 3
     permissions: '0644'
+{% if lineage == "rpm" %}
+  - path: /etc/dnf/automatic.conf
+    content: |
+      [commands]
+      upgrade_type = default
+      random_sleep = 0
+      network_online_timeout = 60
+      download_updates = yes
+      apply_updates = yes
+      # To enable automatic reboots after package installs, change this to
+      # 'when-needed' or 'when-changed'. Keep 'never' if you prefer to reboot
+      # manually.
+      reboot = never
+      reboot_command = "shutdown -r +5 'Rebooting after applying package updates'"
+
+      [emitters]
+      emit_via = stdio
+      send_error_messages = no
+    permissions: '0644'
+{% else %}
   # Uncomment to enable automatic reboots for kernel updates at 3am.
   # Delete this block if you prefer to reboot manually.
   #
@@ -90,7 +119,16 @@ write_files:
   #     Unattended-Upgrade::Automatic-Reboot-Time "03:00";
   #     Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
   #   permissions: '0644'
+{% endif %}
 runcmd:
+{% if lineage == "rpm" %}
+  - systemctl enable --now dnf-automatic.timer
+  - systemctl restart fail2ban
+  - firewall-cmd --permanent --add-port=60000-61000/udp
+  - firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
+  - firewall-cmd --permanent --direct --add-rule ipv6 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
+  - firewall-cmd --reload
+{% else %}
   - ufw --force reset
   - ufw default deny incoming
   - ufw default allow outgoing
@@ -103,9 +141,15 @@ runcmd:
   - ufw logging on
   - ufw --force enable
   - systemctl restart fail2ban
+{% endif %}
   # To add Tailscale: open its port first, then paste the one-line command
   # from https://login.tailscale.com/admin/machines/new-linux
   #
-  #   - ufw allow 41641/udp
-  #   - ufw reload
-  #   - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...
+{% if lineage == "rpm" %}
+  # - firewall-cmd --permanent --add-port=41641/udp
+  # - firewall-cmd --reload
+{% else %}
+  # - ufw allow 41641/udp
+  # - ufw reload
+{% endif %}
+  # - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...

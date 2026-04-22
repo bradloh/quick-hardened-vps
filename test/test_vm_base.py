@@ -8,6 +8,59 @@ Run via:  just vm test <recipe>
 
 import json
 
+import pytest
+
+
+def _require_vm_behavior(value: str | None, behavior: str) -> str:
+    if value is None:
+        pytest.skip(f"VM did not expose {behavior}")
+    return value
+
+
+def _assert_firewall_active(vm) -> None:
+    backend = _require_vm_behavior(vm.firewall_backend, "firewall backend")
+    if backend == "ufw":
+        vm.ssh_check("sudo ufw status | grep -q '^Status: active$'")
+        return
+    if backend == "firewalld":
+        state = vm.ssh_check("sudo firewall-cmd --state").strip()
+        assert state == "running", f"unexpected firewalld state: {state!r}"
+        services = vm.ssh_check("sudo firewall-cmd --list-services")
+        assert "ssh" in services.split(), f"ssh not allowed in firewalld services: {services!r}"
+        return
+    pytest.fail(f"unsupported firewall backend: {backend!r}")
+
+
+def _assert_auto_updates_ready(vm) -> None:
+    backend = _require_vm_behavior(vm.auto_update_backend, "auto-update backend")
+    if backend == "unattended-upgrades":
+        vm.ssh_check("dpkg-query -W -f='${Status}' unattended-upgrades | grep -q 'install ok installed'")
+        return
+    if backend == "dnf-automatic":
+        vm.ssh_check("systemctl is-enabled dnf-automatic.timer")
+        vm.ssh_check("systemctl is-active dnf-automatic.timer")
+        return
+    pytest.fail(f"unsupported auto-update backend: {backend!r}")
+
+
+def _read_configured_lang(vm) -> str:
+    cmd = (
+        "if [ -f /etc/default/locale ]; then "
+        "grep '^LANG=' /etc/default/locale; "
+        "elif [ -f /etc/locale.conf ]; then "
+        "grep '^LANG=' /etc/locale.conf; "
+        "else "
+        "locale | grep '^LANG='; "
+        "fi"
+    )
+    rc, out, _ = vm.ssh(cmd)
+    assert rc == 0, "could not read locale from a known config source"
+    return out.strip().split("=", 1)[1]
+
+
+def _read_configured_timezone(vm) -> str:
+    return vm.ssh_check("timedatectl show --property=Timezone --value").strip()
+
 
 def test_cloud_init_done(vm):
     """cloud-init must have completed with status 'done'."""
@@ -36,7 +89,7 @@ def test_primary_user_exists(vm):
 
 def test_no_default_cloud_user(vm):
     default_users = {"ubuntu": "ubuntu", "debian": "debian"}
-    default_user = default_users.get(vm.family)
+    default_user = default_users.get(vm.distro)
     if not default_user or default_user == vm.username:
         return
     rc, _, _ = vm.ssh(f"id {default_user}")
@@ -50,9 +103,10 @@ def test_user_shell(vm):
     assert shell == "/bin/bash", f"unexpected shell: {shell!r}"
 
 
-def test_user_adm_group(vm):
+def test_user_log_reader_group(vm):
     out = vm.ssh_check(f"id -nG {vm.username}")
-    assert "adm" in out.split(), f"user not in adm group: {out!r}"
+    expected_group = _require_vm_behavior(vm.log_reader_group, "log-reader group")
+    assert expected_group in out.split(), f"user not in {expected_group} group: {out!r}"
 
 
 # ---------------------------------------------------------------------------
@@ -60,8 +114,12 @@ def test_user_adm_group(vm):
 # ---------------------------------------------------------------------------
 
 
-def test_ufw_active(vm):
-    vm.ssh_check("sudo ufw status | grep -q '^Status: active$'")
+def test_firewall_active(vm):
+    _assert_firewall_active(vm)
+
+
+def test_auto_updates_ready(vm):
+    _assert_auto_updates_ready(vm)
 
 
 # ---------------------------------------------------------------------------
@@ -117,15 +175,12 @@ def test_swap_active(vm):
 def test_locale(vm):
     if vm.locale is None:
         return
-    rc, out, _ = vm.ssh("grep LANG= /etc/default/locale")
-    assert rc == 0
-    assert vm.locale in out, f"expected {vm.locale!r} in locale config: {out!r}"
+    actual = _read_configured_lang(vm)
+    assert actual == vm.locale, f"expected {vm.locale!r}, got {actual!r}"
 
 
 def test_timezone(vm):
-    rc, out, _ = vm.ssh("cat /etc/timezone")
-    assert rc == 0
+    actual = _read_configured_timezone(vm).removeprefix("Etc/")
     # cloud-init writes Etc/UTC for timezone: UTC; treat them as equivalent
-    actual = out.strip().removeprefix("Etc/")
     expected = vm.timezone.removeprefix("Etc/")
-    assert actual == expected, f"expected {vm.timezone!r}, got {out.strip()!r}"
+    assert actual == expected, f"expected {vm.timezone!r}, got {actual!r}"

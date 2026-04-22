@@ -34,9 +34,14 @@ def load_config(config_path: Path) -> dict:
     return DEFAULTS.copy()
 
 
-def render_target(family: str, target: dict, config: dict) -> str:
-    env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), keep_trailing_newline=True)
-    context = {**config, **target, "family": family}
+def render_target(distro: str, target: dict, config: dict) -> str:
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        keep_trailing_newline=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    context = {**config, **target, "distro": distro}
     return env.get_template(target["template"]).render(**context)
 
 
@@ -75,9 +80,9 @@ def main() -> None:
     config = load_config(args.workspace / "user.yaml")
 
     targets = [
-        (family, f"{family}{target['version']}", target)
-        for family, family_targets in distros.items()
-        for target in family_targets
+        (distro, f"{distro}{target['version']}", target)
+        for distro, distro_targets in distros.items()
+        for target in distro_targets
     ]
 
     if args.distro:
@@ -88,8 +93,8 @@ def main() -> None:
 
     args.workspace.mkdir(parents=True, exist_ok=True)
 
-    for family, distro_id, target in targets:
-        rendered = render_target(family, target, config)
+    for distro, distro_id, target in targets:
+        rendered = render_target(distro, target, config)
 
         try:
             validate_yaml(rendered)

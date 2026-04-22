@@ -317,9 +317,9 @@ def cmd_check(_: argparse.Namespace) -> int:
     stale = []
     context = ssl.create_default_context()
 
-    for family, targets in distros.items():
+    for distro, targets in distros.items():
         for target in targets:
-            distro_id = f"{family}{target['version']}"
+            distro_id = f"{distro}{target['version']}"
             url = target["vm_image_checksum_url"]
             sums_path = _checksum_path(distro_id, url)
 

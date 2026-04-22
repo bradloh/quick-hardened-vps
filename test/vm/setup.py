@@ -70,10 +70,10 @@ def main() -> int:
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     distros = yaml.safe_load(DISTROS_PATH.read_text())
 
-    for family, targets in distros.items():
+    for distro, targets in distros.items():
         for target in targets:
             version = target["version"]
-            distro_id = f"{family}{version}"
+            distro_id = f"{distro}{version}"
             image_path = IMAGES_DIR / f"{distro_id}-cloudimg.qcow2"
             sums_url = target["vm_image_checksum_url"]
             sums_path = _checksum_path(distro_id, sums_url)

@@ -1,17 +1,27 @@
 ubuntu:
   - version: "24.04"
+    lineage: debian
     codename: noble
     template: debian-family.yaml.j2
     vm_image_url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
     vm_image_checksum_url: https://cloud-images.ubuntu.com/noble/current/SHA256SUMS
   - version: "26.04"
+    lineage: debian
     codename: resolute
     template: debian-family.yaml.j2
     vm_image_url: https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img
     vm_image_checksum_url: https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS
 debian:
   - version: "13"
+    lineage: debian
     codename: trixie
     template: debian-family.yaml.j2
     vm_image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2
     vm_image_checksum_url: https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS
+leap:
+  - version: "16.0"
+    lineage: rpm
+    codename: leap
+    template: debian-family.yaml.j2
+    vm_image_url: https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2
+    vm_image_checksum_url: https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2.sha256
