@@ -21,6 +21,7 @@ test/
   vm/               VM session manager and worker
   test_vm_base.py   VM integration tests
   test_vm_harness.py
+  test_vm_setup.py  unit tests for VM image/checksum setup helpers
   test_render.py    unit tests for render.py
 user/               gitignored; holds user.yaml and rendered output
 ```

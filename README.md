@@ -65,6 +65,7 @@ Unit tests:
 
 ```sh
 just test
+just test-vm-unit
 ```
 
 VM integration tests boot a real distro cloud image via QEMU:
