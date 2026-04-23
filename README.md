@@ -1,6 +1,6 @@
 # Quick Hardened VPS
 
-Ready-to-use YAML files you paste into your VPS provider's user data field at deploy time to pre-configure a hardened Linux server — no local tooling required. Prebuilts for Ubuntu 24.04, Ubuntu 26.04, and Debian 13 are included.
+Ready-to-use YAML files you paste into your VPS provider's user data field at deploy time to pre-configure a hardened Linux server — no local tooling required. Prebuilts for Ubuntu 24.04, Ubuntu 26.04, Debian 13, CentOS Stream 10, and openSUSE Leap 16.0 are included.
 
 ## Quick deploy
 
@@ -40,7 +40,7 @@ locale: en_US.UTF-8
 EOF
 
 just render --workspace user/
-# Output: user/ubuntu24.04.yaml, user/ubuntu26.04.yaml, user/debian13.yaml
+# Output: user/ubuntu24.04.yaml, user/ubuntu26.04.yaml, user/debian13.yaml, user/centos10.yaml
 
 just render --workspace user/ --distro ubuntu24.04
 # Output: user/ubuntu24.04.yaml (single target)
@@ -51,7 +51,7 @@ just render --workspace user/ --distro debian13
 
 `user/` is gitignored — safe for personal configs.
 
-Note: Debian 13 currently omits the top-level cloud-init `locale:` setting due to a Debian/cloud-init bug. The value in `user.yaml` still applies to the Ubuntu targets.
+Note: Debian 13 currently omits the top-level cloud-init `locale:` setting due to a Debian/cloud-init bug. The value in `user.yaml` still applies to the Ubuntu and RPM-family targets.
 
 Validate an existing file without re-rendering:
 
@@ -73,5 +73,6 @@ VM integration tests boot a real distro cloud image via QEMU:
 just vm test prebuilt/ubuntu24.04.yaml   # run integration tests
 just vm shell prebuilt/ubuntu24.04.yaml  # interactive SSH session into a booted VM
 just vm test prebuilt/debian13.yaml      # run integration tests against Debian 13
+just vm test prebuilt/centos10.yaml      # run integration tests against CentOS Stream 10
 just vm check                            # check for updated cloud images
 ```

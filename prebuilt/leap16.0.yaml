@@ -92,7 +92,9 @@ write_files:
     permissions: '0644'
 runcmd:
   - systemctl enable --now dnf-automatic.timer
+  - systemctl enable --now firewalld
   - systemctl restart fail2ban
+  - firewall-cmd --permanent --add-service=ssh
   - firewall-cmd --permanent --add-port=60000-61000/udp
   - firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
   - firewall-cmd --permanent --direct --add-rule ipv6 filter OUTPUT 0 -p tcp --dport 25 -j REJECT

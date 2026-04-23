@@ -64,14 +64,14 @@ def _read_configured_timezone(vm) -> str:
 
 def test_cloud_init_done(vm):
     """cloud-init must have completed with status 'done'."""
-    rc, out, _ = vm.ssh("cloud-init status")
+    rc, out, _ = vm.ssh("sudo cloud-init status")
     assert rc == 0
     assert "done" in out, f"unexpected cloud-init status: {out!r}"
 
 
 def test_cloud_init_no_errors(vm):
     """cloud-init result.json must report zero errors."""
-    rc, out, _ = vm.ssh("cat /run/cloud-init/result.json")
+    rc, out, _ = vm.ssh("sudo cat /run/cloud-init/result.json")
     assert rc == 0, "could not read /run/cloud-init/result.json"
     result = json.loads(out)
     errors = result.get("v1", {}).get("errors", [])
@@ -153,11 +153,11 @@ _SSHD_CONF = "/etc/ssh/sshd_config.d/99-hardened.conf"
 
 
 def test_ssh_password_auth_disabled(vm):
-    vm.ssh_check(f"grep -q '^PasswordAuthentication no' {_SSHD_CONF}")
+    vm.ssh_check(f"sudo grep -q '^PasswordAuthentication no' {_SSHD_CONF}")
 
 
 def test_ssh_root_login_disabled(vm):
-    vm.ssh_check(f"grep -q '^PermitRootLogin no' {_SSHD_CONF}")
+    vm.ssh_check(f"sudo grep -q '^PermitRootLogin no' {_SSHD_CONF}")
 
 
 # ---------------------------------------------------------------------------

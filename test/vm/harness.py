@@ -400,7 +400,7 @@ class VMHarness:
         start = time.monotonic()
         while time.monotonic() - start < timeout:
             remaining = int(timeout - (time.monotonic() - start))
-            rc, out, err = self.ssh("cloud-init status --wait", timeout=remaining)
+            rc, out, err = self.ssh("sudo cloud-init status --wait", timeout=remaining)
             if rc in (0, 2):
                 self._status("cloud-init finished")
                 return

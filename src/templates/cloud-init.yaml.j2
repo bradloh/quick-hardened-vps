@@ -1,5 +1,5 @@
 #cloud-config
-# {% if distro == "leap" %}openSUSE Leap{% else %}{{ distro|capitalize }}{% endif %} {{ version }} ({{ codename }})
+# {{ display_name }} {{ version }} ({{ codename }})
 ---
 users:
   - name: {{ username }}
@@ -42,6 +42,18 @@ timezone: {{ timezone }}
 swap:
   size: auto
   maxsize: 4G
+{% if distro == "centos" %}
+yum_repos:
+  epel:
+    name: Extra Packages for Enterprise Linux $releasever - $basearch
+    metalink: https://mirrors.fedoraproject.org/metalink?repo=epel${releasever_minor:+-z}-$releasever&arch=$basearch
+    enabled: true
+    gpgkey: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10
+    gpgcheck: 1
+    repo_gpgcheck: 0
+    metadata_expire: 24h
+    countme: 1
+{% endif %}
 package_update: true
 package_upgrade: true
 # Reboot during first boot if a freshly installed package (e.g. a kernel update) requires it.
@@ -123,7 +135,9 @@ write_files:
 runcmd:
 {% if lineage == "rpm" %}
   - systemctl enable --now dnf-automatic.timer
+  - systemctl enable --now firewalld
   - systemctl restart fail2ban
+  - firewall-cmd --permanent --add-service=ssh
   - firewall-cmd --permanent --add-port=60000-61000/udp
   - firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
   - firewall-cmd --permanent --direct --add-rule ipv6 filter OUTPUT 0 -p tcp --dport 25 -j REJECT

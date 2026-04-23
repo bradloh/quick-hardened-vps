@@ -1,0 +1,117 @@
+#cloud-config
+# CentOS 10 (stream)
+---
+users:
+  - name: user
+    shell: /bin/bash
+    lock_passwd: true
+    groups: [systemd-journal]
+    # SSH access: paste your public key(s) into ssh_authorized_keys, or use
+    # ssh_import_id to pull them automatically from GitHub at boot.
+    # Most VPS providers also let you inject keys via their UI — if so, you
+    # can leave both sections below commented out.
+    #
+    # To generate an SSH key pair, see:
+    #   https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent
+    #
+    # ssh_authorized_keys:
+    #   - ssh-ed25519 AAAA... you@host
+    #
+    # ssh_import_id fetches your public keys from github.com/<username>.keys
+    # at first boot — convenient if your keys are already on GitHub:
+    #
+    # ssh_import_id:
+    #   - gh:yourgithubusername
+disable_root: true
+ssh_pwauth: false
+locale: en_US.UTF-8
+timezone: UTC
+swap:
+  size: auto
+  maxsize: 4G
+yum_repos:
+  epel:
+    name: Extra Packages for Enterprise Linux $releasever - $basearch
+    metalink: https://mirrors.fedoraproject.org/metalink?repo=epel${releasever_minor:+-z}-$releasever&arch=$basearch
+    enabled: true
+    gpgkey: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10
+    gpgcheck: 1
+    repo_gpgcheck: 0
+    metadata_expire: 24h
+    countme: 1
+package_update: true
+package_upgrade: true
+# Reboot during first boot if a freshly installed package (e.g. a kernel update) requires it.
+package_reboot_if_required: true
+packages:
+  # Core hardening and update features configured elsewhere in this template.
+  - fail2ban
+  - mosh
+  - firewalld
+  - dnf-automatic
+  # Operator convenience tools for initial provisioning and day-to-day shell use.
+  - curl
+  - tmux
+  - vim
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-hardened.conf
+    content: |-
+      PermitRootLogin no
+      PasswordAuthentication no
+      PermitEmptyPasswords no
+      PubkeyAuthentication yes
+      AllowUsers user
+      MaxAuthTries 3
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+    permissions: '0644'
+  - path: /etc/sudoers.d/user
+    content: |-
+      user ALL=(ALL) NOPASSWD: ALL
+    permissions: '0440'
+  - path: /etc/fail2ban/fail2ban.d/logging.conf
+    content: |
+      [Definition]
+      logtarget = SYSTEMD-JOURNAL
+    permissions: '0644'
+  - path: /etc/fail2ban/jail.d/sshd.conf
+    content: |
+      [sshd]
+      enabled = true
+      bantime = 1h
+      findtime = 10m
+      maxretry = 3
+    permissions: '0644'
+  - path: /etc/dnf/automatic.conf
+    content: |
+      [commands]
+      upgrade_type = default
+      random_sleep = 0
+      network_online_timeout = 60
+      download_updates = yes
+      apply_updates = yes
+      # To enable automatic reboots after package installs, change this to
+      # 'when-needed' or 'when-changed'. Keep 'never' if you prefer to reboot
+      # manually.
+      reboot = never
+      reboot_command = "shutdown -r +5 'Rebooting after applying package updates'"
+
+      [emitters]
+      emit_via = stdio
+      send_error_messages = no
+    permissions: '0644'
+runcmd:
+  - systemctl enable --now dnf-automatic.timer
+  - systemctl enable --now firewalld
+  - systemctl restart fail2ban
+  - firewall-cmd --permanent --add-service=ssh
+  - firewall-cmd --permanent --add-port=60000-61000/udp
+  - firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
+  - firewall-cmd --permanent --direct --add-rule ipv6 filter OUTPUT 0 -p tcp --dport 25 -j REJECT
+  - firewall-cmd --reload
+  # To add Tailscale: open its port first, then paste the one-line command
+  # from https://login.tailscale.com/admin/machines/new-linux
+  #
+  # - firewall-cmd --permanent --add-port=41641/udp
+  # - firewall-cmd --reload
+  # - curl -fsSL https://tailscale.com/install.sh | sh && tailscale up --auth-key=tskey-auth-...

@@ -9,6 +9,8 @@ Deploy a pre-rendered config to a new server with no local dependencies.
 | `ubuntu24.04.yaml` | Ubuntu 24.04 LTS (Noble Numbat) |
 | `ubuntu26.04.yaml` | Ubuntu 26.04 LTS (Resolute Raccoon) |
 | `debian13.yaml` | Debian 13 (Trixie) |
+| `centos10.yaml` | CentOS Stream 10 |
+| `leap16.0.yaml` | openSUSE Leap 16.0 |
 
 ## Step 2 - Add your SSH key
 

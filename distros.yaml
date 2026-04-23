@@ -1,27 +1,39 @@
 ubuntu:
   - version: "24.04"
+    display_name: Ubuntu
     lineage: debian
     codename: noble
-    template: debian-family.yaml.j2
+    template: cloud-init.yaml.j2
     vm_image_url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
     vm_image_checksum_url: https://cloud-images.ubuntu.com/noble/current/SHA256SUMS
   - version: "26.04"
+    display_name: Ubuntu
     lineage: debian
     codename: resolute
-    template: debian-family.yaml.j2
+    template: cloud-init.yaml.j2
     vm_image_url: https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img
     vm_image_checksum_url: https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS
 debian:
   - version: "13"
+    display_name: Debian
     lineage: debian
     codename: trixie
-    template: debian-family.yaml.j2
+    template: cloud-init.yaml.j2
     vm_image_url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2
     vm_image_checksum_url: https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS
+centos:
+  - version: "10"
+    display_name: CentOS
+    lineage: rpm
+    codename: stream
+    template: cloud-init.yaml.j2
+    vm_image_url: https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2
+    vm_image_checksum_url: https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2.SHA256SUM
 leap:
   - version: "16.0"
+    display_name: openSUSE Leap
     lineage: rpm
     codename: leap
-    template: debian-family.yaml.j2
+    template: cloud-init.yaml.j2
     vm_image_url: https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2
     vm_image_checksum_url: https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2.sha256

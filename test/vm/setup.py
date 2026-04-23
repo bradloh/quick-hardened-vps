@@ -29,6 +29,21 @@ def _hash_name_for(sums_path: Path) -> str:
     raise ValueError(f"unsupported checksum manifest: {sums_path.name}")
 
 
+def _hashes_from_manifest(sums_path: Path) -> set[str]:
+    hashes = set()
+    for raw_line in sums_path.read_text().splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if " = " in line and line.upper().startswith(("SHA256 (", "SHA512 (")):
+            hashes.add(line.rsplit(" = ", 1)[1].strip())
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            hashes.add(parts[0])
+    return hashes
+
+
 def _download(url: str, dest: Path, label: str) -> None:
     context = ssl.create_default_context()
     with urllib.request.urlopen(url, context=context, timeout=120) as resp:
@@ -51,11 +66,7 @@ def _download(url: str, dest: Path, label: str) -> None:
 
 
 def _verify_image(image_path: Path, sums_path: Path) -> None:
-    valid_hashes = {
-        line.split()[0]
-        for line in sums_path.read_text().splitlines()
-        if len(line.split()) >= 2
-    }
+    valid_hashes = _hashes_from_manifest(sums_path)
     digest = hashlib.new(_hash_name_for(sums_path), image_path.read_bytes()).hexdigest()
     if digest not in valid_hashes:
         raise ValueError(f"checksum mismatch: {image_path.name} hash not found in {sums_path.name}")

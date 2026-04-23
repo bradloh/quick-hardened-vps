@@ -6,11 +6,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import render
 
-SHARED_TEMPLATE = "debian-family.yaml.j2"
-UBUNTU_24 = {"version": "24.04", "lineage": "debian", "codename": "noble", "template": SHARED_TEMPLATE}
-UBUNTU_26 = {"version": "26.04", "lineage": "debian", "codename": "resolute", "template": SHARED_TEMPLATE}
-DEBIAN_13 = {"version": "13", "lineage": "debian", "codename": "trixie", "template": SHARED_TEMPLATE}
-LEAP_16 = {"version": "16.0", "lineage": "rpm", "codename": "leap", "template": SHARED_TEMPLATE}
+SHARED_TEMPLATE = "cloud-init.yaml.j2"
+UBUNTU_24 = {"version": "24.04", "display_name": "Ubuntu", "lineage": "debian", "codename": "noble", "template": SHARED_TEMPLATE}
+UBUNTU_26 = {"version": "26.04", "display_name": "Ubuntu", "lineage": "debian", "codename": "resolute", "template": SHARED_TEMPLATE}
+DEBIAN_13 = {"version": "13", "display_name": "Debian", "lineage": "debian", "codename": "trixie", "template": SHARED_TEMPLATE}
+CENTOS_10 = {"version": "10", "display_name": "CentOS", "lineage": "rpm", "codename": "stream", "template": SHARED_TEMPLATE}
+LEAP_16 = {"version": "16.0", "display_name": "openSUSE Leap", "lineage": "rpm", "codename": "leap", "template": SHARED_TEMPLATE}
 
 
 def _render(target: dict = UBUNTU_24, distro: str = "ubuntu", **overrides) -> str:
@@ -44,12 +45,15 @@ def test_load_distros():
     distros = render.load_distros()
     assert "ubuntu" in distros
     assert "debian" in distros
+    assert "centos" in distros
     assert "leap" in distros
     ids = [f"ubuntu{t['version']}" for t in distros["ubuntu"]]
     assert "ubuntu24.04" in ids
     assert "ubuntu26.04" in ids
     ids = [f"debian{t['version']}" for t in distros["debian"]]
     assert "debian13" in ids
+    ids = [f"centos{t['version']}" for t in distros["centos"]]
+    assert "centos10" in ids
     ids = [f"leap{t['version']}" for t in distros["leap"]]
     assert "leap16.0" in ids
 
@@ -91,6 +95,11 @@ def test_render_forwards_version_and_codename():
     assert "16.0" in rendered16
     assert "leap" in rendered16
     assert "# openSUSE Leap 16.0 (leap)" in rendered16
+
+    rendered10 = _render(CENTOS_10, distro="centos")
+    assert "10" in rendered10
+    assert "stream" in rendered10
+    assert "# CentOS 10 (stream)" in rendered10
 
 
 def test_render_no_stale_defaults_with_custom_user():
@@ -150,8 +159,11 @@ def test_render_leap_uses_firewalld_and_dnf_automatic():
     assert "groups: [systemd-journal]" in rendered
     assert "/etc/dnf/automatic.conf" in rendered
     assert "systemctl enable --now dnf-automatic.timer" in rendered
+    assert "systemctl enable --now firewalld" in rendered
+    assert "firewall-cmd --permanent --add-service=ssh" in rendered
     assert "firewall-cmd --permanent --add-port=60000-61000/udp" in rendered
     assert "firewall-cmd --permanent --direct --add-rule ipv4 filter OUTPUT 0 -p tcp --dport 25 -j REJECT" in rendered
+    assert "firewall-cmd --permanent --direct --add-rule ipv6 filter OUTPUT 0 -p tcp --dport 25 -j REJECT" in rendered
     assert "ufw" not in rendered
     assert "unattended-upgrades" not in rendered
 
@@ -160,3 +172,17 @@ def test_render_leap_uses_journal_group_instead_of_adm():
     rendered = _render(LEAP_16, distro="leap")
     assert "groups: [adm]" not in rendered
     assert "groups: [systemd-journal]" in rendered
+
+
+def test_render_centos_uses_rpm_features():
+    rendered = _render(CENTOS_10, distro="centos")
+    assert "firewalld" in rendered
+    assert "dnf-automatic" in rendered
+    assert "groups: [systemd-journal]" in rendered
+    assert "yum_repos:" in rendered
+    assert "metalink: https://mirrors.fedoraproject.org/metalink?repo=epel${releasever_minor:+-z}-$releasever&arch=$basearch" in rendered
+    assert "gpgkey: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10" in rendered
+    assert "systemctl enable --now firewalld" in rendered
+    assert "firewall-cmd --permanent --add-service=ssh" in rendered
+    assert "ufw" not in rendered
+    assert "unattended-upgrades" not in rendered
