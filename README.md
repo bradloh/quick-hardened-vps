@@ -37,6 +37,11 @@ cat > user/user.yaml <<EOF
 username: jane
 timezone: America/Chicago
 locale: en_US.UTF-8
+ssh_authorized_keys:
+  - ssh-ed25519 AAAA... you@host
+# or:
+# ssh_import_id:
+#   - gh:yourgithubusername
 EOF
 
 just render --workspace user/
@@ -50,6 +55,8 @@ just render --workspace user/ --distro debian13
 ```
 
 `user/` is gitignored — safe for personal configs.
+
+`ssh_authorized_keys` (paste your public key) and `ssh_import_id` (import from GitHub, e.g. `gh:username`) are both supported; at least one is required when rendering to a custom workspace. The rendered YAML embeds the keys directly in the cloud-config — no reliance on provider key injection, which often writes to the `root` account only.
 
 Note: Debian 13 currently omits the top-level cloud-init `locale:` setting due to a Debian/cloud-init bug. The value in `user.yaml` still applies to the Ubuntu and RPM-family targets.
 

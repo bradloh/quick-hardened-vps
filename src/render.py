@@ -16,7 +16,13 @@ TEMPLATES_DIR = SRC_DIR / "templates"
 SCHEMA_PATH = SRC_DIR / "schemas" / "schema-cloud-config-v1.json"
 DISTROS_PATH = REPO_ROOT / "distros.yaml"
 DEFAULT_WORKSPACE = REPO_ROOT / "prebuilt"
-DEFAULTS = {"username": "user", "timezone": "UTC", "locale": "en_US.UTF-8"}
+DEFAULTS = {
+    "username": "user",
+    "timezone": "UTC",
+    "locale": "en_US.UTF-8",
+    "ssh_authorized_keys": [],
+    "ssh_import_id": [],
+}
 
 _YAMLLINT_CFG = YamlLintConfig(
     "extends: relaxed\nrules:\n  line-length: disable\n  comments-indentation: disable\n"
@@ -78,6 +84,15 @@ def main() -> None:
 
     distros = load_distros()
     config = load_config(args.workspace / "user.yaml")
+
+    if args.workspace.resolve() != DEFAULT_WORKSPACE.resolve():
+        if not config.get("ssh_authorized_keys") and not config.get("ssh_import_id"):
+            print(
+                "error: user.yaml must specify ssh_authorized_keys or ssh_import_id\n"
+                "       add your public key or a GitHub username to avoid being locked out",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
     targets = [
         (distro, f"{distro}{target['version']}", target)

@@ -185,3 +185,34 @@ def test_render_centos_uses_rpm_features():
     assert "firewall-cmd --permanent --add-service=ssh" in rendered
     assert "ufw" not in rendered
     assert "unattended-upgrades" not in rendered
+
+
+def test_render_no_keys_shows_warning_and_commented_examples():
+    rendered = _render()
+    assert "# WARNING:" in rendered
+    assert "# ADD YOUR SSH KEY BEFORE DEPLOYING" in rendered
+    assert "# ssh_authorized_keys:" in rendered
+    assert "# ssh_import_id:" in rendered
+    assert "    ssh_authorized_keys:\n" not in rendered
+    assert "    ssh_import_id:\n" not in rendered
+
+
+def test_render_with_authorized_keys():
+    key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI test@host"
+    rendered = _render(ssh_authorized_keys=[key])
+    assert f"ssh_authorized_keys:" in rendered
+    assert f"      - {key}" in rendered
+    assert "# WARNING:" not in rendered
+    assert "# ADD YOUR SSH KEY BEFORE DEPLOYING" not in rendered
+    render.validate_yaml(rendered)
+    render.validate_schema(rendered)
+
+
+def test_render_with_ssh_import_id():
+    rendered = _render(ssh_import_id=["gh:octocat"])
+    assert "ssh_import_id:" in rendered
+    assert "      - gh:octocat" in rendered
+    assert "# WARNING:" not in rendered
+    assert "# ADD YOUR SSH KEY BEFORE DEPLOYING" not in rendered
+    render.validate_yaml(rendered)
+    render.validate_schema(rendered)

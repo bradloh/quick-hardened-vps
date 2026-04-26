@@ -1,3 +1,7 @@
 username: user
 timezone: UTC
 locale: en_US.UTF-8
+# ssh_authorized_keys:
+#   - ssh-ed25519 AAAA... you@host
+# ssh_import_id:
+#   - gh:yourgithubusername

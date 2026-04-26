@@ -51,3 +51,7 @@ Create a new server and paste the YAML as user data.
 - Hetzner: User data field in the server creation form
 - AWS EC2: Advanced details → User data
 - GCP: Custom metadata → `user-data`
+
+## Custom username, timezone, or locale
+
+The prebuilt configs use `username: user`, `timezone: UTC`, and `locale: en_US.UTF-8`. To change these, use the render path — see [Custom render](../README.md#custom-render) in the root README. Your SSH key is embedded in the rendered output; no in-file editing required.

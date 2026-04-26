@@ -1,6 +1,8 @@
 #cloud-config
 # {{ display_name }} {{ version }} ({{ codename }})
+{% if not ssh_authorized_keys and not ssh_import_id %}
 # WARNING: add your SSH public key below (ssh_authorized_keys or ssh_import_id) or you will be locked out.
+{% endif %}
 ---
 users:
   - name: {{ username }}
@@ -12,6 +14,19 @@ users:
 {% else %}
     groups: [systemd-journal]
 {% endif %}
+{% if ssh_authorized_keys %}
+    ssh_authorized_keys:
+{% for key in ssh_authorized_keys %}
+      - {{ key }}
+{% endfor %}
+{% endif %}
+{% if ssh_import_id %}
+    ssh_import_id:
+{% for id in ssh_import_id %}
+      - {{ id }}
+{% endfor %}
+{% endif %}
+{% if not ssh_authorized_keys and not ssh_import_id %}
     # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     # ADD YOUR SSH KEY BEFORE DEPLOYING or you will be locked out.
     # Provider key injection may write to root only; root login is
@@ -24,6 +39,7 @@ users:
     # Option 2 - import from GitHub at first boot (uses keys at github.com/<username>.keys):
     # ssh_import_id:
     #   - gh:yourgithubusername
+{% endif %}
 disable_root: true
 ssh_pwauth: false
 {% if distro != "debian" %}
