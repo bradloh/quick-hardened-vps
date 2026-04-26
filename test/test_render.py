@@ -62,8 +62,7 @@ def test_render_substitutes_username():
     rendered = _render(username="alice")
     assert "name: alice" in rendered
     assert "AllowUsers alice" in rendered
-    assert "alice ALL=(ALL) NOPASSWD: ALL" in rendered
-    assert "/etc/sudoers.d/alice" in rendered
+    assert "sudo: ALL=(ALL) NOPASSWD:ALL" in rendered
 
 
 def test_render_substitutes_timezone():

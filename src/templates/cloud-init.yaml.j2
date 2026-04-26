@@ -5,6 +5,7 @@ users:
   - name: {{ username }}
     shell: /bin/bash
     lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
 {% if lineage == "debian" %}
     groups: [adm]
 {% else %}
@@ -85,10 +86,6 @@ write_files:
       ClientAliveInterval 300
       ClientAliveCountMax 2
     permissions: '0644'
-  - path: /etc/sudoers.d/{{ username }}
-    content: |-
-      {{ username }} ALL=(ALL) NOPASSWD: ALL
-    permissions: '0440'
   - path: /etc/fail2ban/fail2ban.d/logging.conf
     content: |
       [Definition]

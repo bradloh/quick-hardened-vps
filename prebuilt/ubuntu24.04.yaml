@@ -5,6 +5,7 @@ users:
   - name: user
     shell: /bin/bash
     lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
     groups: [adm]
     # SSH access: paste your public key(s) into ssh_authorized_keys, or use
     # ssh_import_id to pull them automatically from GitHub at boot.
@@ -55,10 +56,6 @@ write_files:
       ClientAliveInterval 300
       ClientAliveCountMax 2
     permissions: '0644'
-  - path: /etc/sudoers.d/user
-    content: |-
-      user ALL=(ALL) NOPASSWD: ALL
-    permissions: '0440'
   - path: /etc/fail2ban/fail2ban.d/logging.conf
     content: |
       [Definition]
