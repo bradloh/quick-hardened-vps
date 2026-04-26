@@ -76,6 +76,9 @@ write_files:
       bantime = 1h
       findtime = 10m
       maxretry = 3
+      # Whitelist loopback and cloud-provider internal ranges so health checks
+      # and console probes do not consume retry budget.
+      ignoreip = 127.0.0.1/8 ::1 10.0.0.0/8 169.254.0.0/16
     permissions: '0644'
   # Uncomment to enable automatic reboots for kernel updates at 3am.
   # Delete this block if you prefer to reboot manually.
