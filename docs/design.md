@@ -87,6 +87,17 @@ Users paste in their SSH key and deploy.
   project tends to prefer manual reboots; the comment gives explicit permission to remove
   it rather than making it a flag.
 
+**ASCII-only constraint** — templates and prebuilt files must contain only 7-bit ASCII
+characters. Cloud-init receives user-data as bytes and passes them through Python's MIME
+handling stack before YAML parsing. That stack can decode bytes as Latin-1 when no charset
+is declared, which maps the middle byte of a UTF-8 multibyte sequence (e.g. `0x80` from
+the UTF-8 encoding of an em dash, `e2 80 94`) to Unicode codepoint U+0080 — a C1 control
+character that PyYAML's `NON_PRINTABLE` check explicitly rejects. This misparse happens
+in the provider's pipeline and is not visible in local VM tests, because the VM test harness
+also re-encodes user-data through PyYAML round-trip (stripping comments where non-ASCII
+bytes live). The unit tests `test_prebuilt_yaml_is_ascii` and `test_jinja_template_is_ascii`
+enforce this constraint. Use plain ASCII hyphens (` - `) instead of em dashes in comments.
+
 **VM harness** — dev tooling, not user-facing:
 - Reads a YAML file directly via a single `yaml_path` param
 - Username parsed from the YAML; no render step

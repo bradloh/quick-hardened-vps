@@ -8,7 +8,7 @@ users:
     groups: [adm]
     # SSH access: paste your public key(s) into ssh_authorized_keys, or use
     # ssh_import_id to pull them automatically from GitHub at boot.
-    # Most VPS providers also let you inject keys via their UI — if so, you
+    # Most VPS providers also let you inject keys via their UI - if so, you
     # can leave both sections below commented out.
     #
     # To generate an SSH key pair, see:
@@ -18,7 +18,7 @@ users:
     #   - ssh-ed25519 AAAA... you@host
     #
     # ssh_import_id fetches your public keys from github.com/<username>.keys
-    # at first boot — convenient if your keys are already on GitHub:
+    # at first boot - convenient if your keys are already on GitHub:
     #
     # ssh_import_id:
     #   - gh:yourgithubusername
@@ -86,9 +86,9 @@ runcmd:
   - ufw default deny incoming
   - ufw default allow outgoing
   - ufw limit ssh
-  # Mosh — mobile shell, UDP-based, authenticated via SSH.
+  # Mosh - mobile shell, UDP-based, authenticated via SSH.
   - ufw allow mosh
-  # Block outbound SMTP — prevents abuse if the host is compromised. Most VPS
+  # Block outbound SMTP - prevents abuse if the host is compromised. Most VPS
   # providers also enforce this at the network layer, but it's cheap insurance.
   - ufw deny out 25
   - ufw logging on

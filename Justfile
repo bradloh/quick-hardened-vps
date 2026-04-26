@@ -14,7 +14,7 @@ render *args:
     uv run python src/render.py {{args}}
 
 test *args:
-    uv run --extra dev python -m pytest test/test_render.py test/test_vm_harness.py test/test_vm_setup.py {{args}}
+    uv run --extra dev python -m pytest test/test_render.py test/test_seed_preprocess.py test/test_vm_harness.py test/test_vm_setup.py {{args}}
 
 test-vm-unit *args:
     uv run --extra dev python -m pytest test/test_vm_harness.py test/test_vm_setup.py {{args}}
