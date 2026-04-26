@@ -1,5 +1,6 @@
 #cloud-config
 # openSUSE Leap 16.0 (leap)
+# WARNING: add your SSH public key below (ssh_authorized_keys or ssh_import_id) or you will be locked out.
 ---
 users:
   - name: user
@@ -7,20 +8,16 @@ users:
     lock_passwd: true
     sudo: ALL=(ALL) NOPASSWD:ALL
     groups: [systemd-journal]
-    # SSH access: paste your public key(s) into ssh_authorized_keys, or use
-    # ssh_import_id to pull them automatically from GitHub at boot.
-    # Most VPS providers also let you inject keys via their UI - if so, you
-    # can leave both sections below commented out.
-    #
-    # To generate an SSH key pair, see:
-    #   https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent
-    #
+    # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    # ADD YOUR SSH KEY BEFORE DEPLOYING or you will be locked out.
+    # Provider key injection may write to root only; root login is
+    # disabled in this config so those keys may not work.
+    # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+    # Option 1 - paste your public key (generate one at https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent):
     # ssh_authorized_keys:
     #   - ssh-ed25519 AAAA... you@host
     #
-    # ssh_import_id fetches your public keys from github.com/<username>.keys
-    # at first boot - convenient if your keys are already on GitHub:
-    #
+    # Option 2 - import from GitHub at first boot (uses keys at github.com/<username>.keys):
     # ssh_import_id:
     #   - gh:yourgithubusername
 disable_root: true

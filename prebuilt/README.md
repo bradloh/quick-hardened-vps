@@ -14,21 +14,13 @@ Deploy a pre-rendered config to a new server with no local dependencies.
 
 ## Step 2 - Add your SSH key
 
-Open your chosen YAML file and pick one of these options (in order of preference):
+Open your chosen YAML file and uncomment one of the two options below `groups:`.
 
-**Option A — Provider UI (recommended)**
-Most VPS providers let you inject SSH keys at server creation time via their UI. If so, leave the SSH section in the config commented out — nothing to change.
+> **Do not rely on your provider's SSH key UI.** Some providers inject keys to the
+> `root` account only. Root login is disabled in this config, so those keys may not
+> work and you could be locked out.
 
-**Option B — GitHub import**
-Uncomment `ssh_import_id` and replace the placeholder with your GitHub username. Your public keys are fetched from `github.com/<username>.keys` at first boot:
-
-```yaml
-ssh_import_id:
-  - gh:yourgithubusername
-```
-
-**Option C — Paste directly**
-Uncomment `ssh_authorized_keys` and paste your public key:
+**Option A — Paste your public key directly:**
 
 ```yaml
 ssh_authorized_keys:
@@ -36,6 +28,15 @@ ssh_authorized_keys:
 ```
 
 To generate an SSH key pair, see the [GitHub docs](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+
+**Option B — Import from GitHub at first boot:**
+
+```yaml
+ssh_import_id:
+  - gh:yourgithubusername
+```
+
+Your public keys are fetched from `github.com/<username>.keys` at boot.
 
 ## Step 3 - Deploy
 
@@ -46,7 +47,7 @@ Create a new server and paste the YAML as user data.
 > ssh user@<server-ip>
 > ```
 
-- GCP: Custom metadata → `user-data`
 - DigitalOcean: Advanced options → User data
 - Hetzner: User data field in the server creation form
 - AWS EC2: Advanced details → User data
+- GCP: Custom metadata → `user-data`
